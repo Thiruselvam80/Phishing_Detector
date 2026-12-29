@@ -5,9 +5,11 @@ A local Flask app for checking emails and URLs and monitoring new mail. It runs 
 ## Start on Windows
 
 1. Install Python 3.11 or 3.12. Download and extract the [project ZIP](https://github.com/Thiruselvam80/Phishing_Detector/archive/refs/heads/main.zip) or clone this repository.
-2. Double-click `start.cmd`. The first run downloads dependencies into a private virtual environment. The dashboard opens at [127.0.0.1:5000](http://127.0.0.1:5000).
+2. Open the extracted folder containing `app.py`, `tests` and `templates`. Double-click `start.cmd` for first-time setup. If Python and the dependencies are already installed, double-click `run-and-test.cmd` to run the automated tests before starting the dashboard at [127.0.0.1:5000](http://127.0.0.1:5000). Keep the launcher inside the project. To run it from your desktop, create a Windows shortcut to it.
 3. Click **Connect mailbox** to authorize Gmail, or use the IMAP launcher below. **Folder only** means no online account is being checked. Wait for **Monitoring** before testing new mail.
 4. Leave the terminal running. Closing the browser tab is fine. Press Ctrl+C in the terminal to stop. Run the same launcher to restart.
+
+If the launcher reports a missing test folder, check that the entire ZIP was extracted. A standalone copy of `run-and-test.cmd` in Downloads cannot start the project. Wait until the console prints the dashboard address before opening it. The test-only command is `run-and-test.cmd --test-only`.
 
 For macOS, Linux or a manual installation, run the following from the project directory.
 

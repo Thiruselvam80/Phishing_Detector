@@ -261,8 +261,9 @@ class AppTests(unittest.TestCase):
         self.assertEqual(result.json["model_source"], self.monitor.models.info["source"])
 
     def test_retry_without_exposing_exception_details(self):
-        with patch.object(self.monitor, "files", side_effect=OSError("sensitive data")):
+        with patch.object(self.monitor, "files", side_effect=OSError("sensitive data")), patch("builtins.print") as output:
             self.monitor.poll()
+        self.assertNotIn("sensitive data", str(output.call_args))
         source = self.monitor.status()["sources"]["Folder"]
         self.assertEqual(source["state"], "Retrying")
         self.assertNotIn("sensitive data", str(source))
