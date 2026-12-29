@@ -13,7 +13,6 @@ import joblib
 import requests
 import sklearn
 
-from app import home_dir
 from detector.model import clean_text, fit, normalize, starter
 
 UCI = "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip"
@@ -81,7 +80,26 @@ def public_data():
     return urls, emails
 
 
+def install(directory, bundle):
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target = directory / ("classifiers-" + sklearn.__version__ + ".joblib")
+    with tempfile.NamedTemporaryFile(dir=directory, delete=False) as temp:
+        joblib.dump(bundle, temp, compress=3)
+    os.replace(temp.name, target)
+
+
+def train_public(directory, progress):
+    csv.field_size_limit(16_000_000)
+    progress("Downloading public datasets")
+    urls, emails = public_data()
+    progress("Training and evaluating both models")
+    bundle = fit(urls, emails, "PhiUSIIL + CEAS 2008", evaluate=True)
+    progress("Saving trained models")
+    install(directory, bundle)
+
+
 def main():
+    from app import home_dir
     parser = argparse.ArgumentParser()
     parser.add_argument("--public", action="store_true", help="Download public benchmark datasets")
     parser.add_argument("--urls", type=Path)
@@ -111,12 +129,7 @@ def main():
     bundle = fit(urls, emails, source, evaluate=True, compare=args.compare)
     print(json.dumps(bundle[-1], indent=2))
     if not args.evaluate_only:
-        directory = home_dir()
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        target = directory / ("classifiers-" + sklearn.__version__ + ".joblib")
-        with tempfile.NamedTemporaryFile(dir=directory, delete=False) as temp:
-            joblib.dump(bundle, temp, compress=3)
-        os.replace(temp.name, target)
+        install(home_dir(), bundle)
         print("Installed under the private application directory. Restart Mailwatch.")
 
 

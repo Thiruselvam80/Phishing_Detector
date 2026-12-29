@@ -63,12 +63,26 @@ Automatic mail stays local. Manual scans default to local analysis. If explicitl
 
 Offline startup fits small **synthetic starter models** from the examples in `training/messages.tsv` and `detector/model.py`. These demonstrate the pipeline. They have no validated real-world detection rate.
 
-To train on public data, stop the server and double-click `train-and-start.cmd` or run `python train.py --public` in the activated environment and restart. Training requires an internet connection, time and memory. Downloads are parsed locally. No mailbox data is used. The sources are:
+For public-data models, open **Models → Download and train**. Monitoring continues during training and switches to the new models when they are ready. Alternatively, stop the server and double-click `train-and-start.cmd` or run `python train.py --public` in the activated environment and restart. Training requires an internet connection, time and memory. Downloads are parsed locally. No mailbox data is used.
+
+### Public data sources
 
 - Prasad and Chandra, [PhiUSIIL Phishing URL (Website)](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset), UCI, 2024, CC BY 4.0. Only URL strings and labels are used. The source label is inverted to make phishing 1.
 - Champa et al., [Phishing Email Curated Datasets](https://doi.org/10.5281/zenodo.8339691), 2023, CC BY 4.0. The CEAS 2008 slice is fetched from a [checksum-checked mirror](https://huggingface.co/datasets/kudzaiprichard/aura-phishing-email-corpus) with Zenodo fallback. Historical spam and phishing labels may differ from current inbox threats.
 
 For local data use `python train.py --urls urls.csv --emails emails.csv`. UTF-8 CSV headers are `url,label` and `subject,body,label`. Both files use 1 for phishing and 0 for legitimate. Duplicates and conflicting exact labels are removed. The trainer evaluates a reproducible stratified 80/20 split, reports precision, recall, F1 and confusion matrices, then refits on all samples. Related domains and campaigns may span both partitions. Check performance on independent, recent, representative mail before operational use.
+
+### Reproducible benchmark
+
+The [first public benchmark](https://github.com/Thiruselvam80/Phishing_Detector/actions/runs/52484313555/job/162366375965) retained 235,354 URLs and 34,435 emails after cleaning. These measurements apply to the individual classifiers on the historical split, before combining rules and reputation. They do not measure the end-to-end detector or a live inbox.
+
+| Model | Held out | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Random Forest, URLs | 47,071 | 0.9892 | 0.9577 | 0.9732 |
+| XGBoost comparison, URLs | 47,071 | 0.9991 | 0.9905 | 0.9948 |
+| TF-IDF logistic regression, email | 6,887 | 0.9950 | 0.9945 | 0.9948 |
+
+The URL forest relied heavily on plain HTTP in this dataset. Phishing sites can use HTTPS. Test across different time periods, hosts and campaigns before using these scores to make policy decisions.
 
 Install `requirements-extra.txt` for optional XGBoost comparison with `python train.py --public --compare`. Random Forest stays primary. `--evaluate-only` avoids replacing models. Models are versioned by scikit-learn version. Only load trusted local training output. Joblib files can execute code.
 

@@ -76,7 +76,11 @@
 <div id="rows"></div><button class="plain" id="more" hidden>Load older scans</button>
 </section>
 <section id="models" hidden><div class="grid"><div class="panel pad" id="modelInfo"></div><div class="panel pad" id="trends"></div></div>
-<div class="panel pad" id="performance"></div></section>
+<div class="panel pad" id="performance"></div>
+<div class="panel pad" id="trainPanel">
+<h2>Train on public data</h2><p>Download about 85 MB of labeled URL and email examples. Training uses local memory and CPU for several minutes. Monitoring continues with your current models until the new ones are ready.</p>
+<div class="row"><small id="progress" role="status">Your inbox is excluded from training.</small><button class="primary" id="train">Download and train</button></div>
+</div></section>
 <footer>Mailwatch <span>·</span> Local phishing detector <span id="modelName"></span></footer>
 </main>
 <dialog id="dialog"><div class="row"><h2 id="dialogTitle">Scan details</h2><button id="closeDialog" class="icon-btn" aria-label="Close">{{icon('close')}}</button></div><div id="body"></div></dialog>

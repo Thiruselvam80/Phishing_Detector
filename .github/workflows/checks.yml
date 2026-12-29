@@ -10,10 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
@@ -28,12 +28,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
       - run: python -m pip install -r requirements-extra.txt
-      - run: python train.py --public --compare --evaluate-only
+      - run: python train.py --public --compare
+      - name: Verify trained models load and classify both input types
+        run: |
+          python - <<'PY'
+          from app import create_app
+          from detector.analyze import scan_email, scan_url
+          app = create_app(start=False)
+          models = app.extensions["models"]
+          assert models.info["source"] == "PhiUSIIL + CEAS 2008"
+          assert scan_email(b"Subject: Hello\n\nYour appointment has been confirmed.", models)["ml"] is not None
+          assert scan_url("https://example.com", models)["links"][0]["ml"] is not None
+          PY

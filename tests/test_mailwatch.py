@@ -4,6 +4,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 import time
 import unittest
 from email.message import EmailMessage
@@ -14,7 +15,7 @@ from urllib.parse import parse_qs, urlparse
 from app import create_app
 from detector.analyze import LIMIT, scan_email, scan_url
 from detector.gmail import sync_gmail
-from detector.model import Models, features, normalize
+from detector.model import Models, features, normalize, starter
 from detector.watch import sync_imap
 from train import deduplicate, url_rows
 
@@ -241,6 +242,32 @@ class AppTests(unittest.TestCase):
         rows = [{"URL":"example.com","label":"1"},{"URL":"other.test","label":"0"}]
         self.assertEqual([y for _,y in url_rows(rows, True)], [0,1])
         self.assertEqual(deduplicate([("text",0),("text",1),("two",1),("two",1)]), [("two",1)])
+
+    @patch("train.public_data")
+    def test_live_model_update(self, public_data):
+        gate = threading.Event()
+        public_data.side_effect = lambda: (gate.wait(5), starter())[1]
+        self.assertEqual(self.client.post("/api/ml/train", headers=self.key).status_code, 202)
+        self.assertEqual(self.client.post("/api/ml/train", headers=self.key).status_code, 409)
+        self.assertIs(self.monitor.models, self.models)
+        gate.set()
+        deadline = time.monotonic()+12
+        while self.client.get("/api/overview", headers=self.key).json["training"]["busy"] and time.monotonic()<deadline:
+            time.sleep(.05)
+        self.assertIsNot(self.monitor.models, self.models)
+        self.assertEqual(self.monitor.models.info["source"], "PhiUSIIL + CEAS 2008")
+        self.assertEqual(self.monitor.models.info, Models(self.home).info)
+        result = self.client.post("/scan", headers=self.key, json={"type":"email","value":"Hello"})
+        self.assertEqual(result.json["model_source"], self.monitor.models.info["source"])
+
+    def test_retry_without_exposing_exception_details(self):
+        with patch.object(self.monitor, "files", side_effect=OSError("sensitive data")):
+            self.monitor.poll()
+        source = self.monitor.status()["sources"]["Folder"]
+        self.assertEqual(source["state"], "Retrying")
+        self.assertNotIn("sensitive data", str(source))
+        self.monitor.poll()
+        self.assertEqual(self.monitor.status()["sources"]["Folder"]["state"], "Monitoring")
 
 
 if __name__ == "__main__":

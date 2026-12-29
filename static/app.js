@@ -129,8 +129,19 @@ $('#more').onclick=()=>historyPage(true).catch(fail);
 $('#historyAction').onclick=()=>location.hash='overview';
 all('[data-view]').forEach(b=>b.onclick=()=>{$('#view').value=b.dataset.view==='total'?'all':b.dataset.view;location.hash='history';});
 $('#see').onclick=()=>{$('#view').value='all';};
+$('#train').onclick=async()=>{
+  $('#train').disabled=true;
+  try{
+    state.training=await api('/api/ml/train',{});
+    renderModels();
+  }catch(e){fail(e);$('#train').disabled=false;}
+};
 function renderModels(){
   const {models:m,stats:s}=state;
+  $('#trainPanel').hidden=m.source==='Local labeled CSVs';
+  $('#progress').textContent=state.training.message||'Your inbox is excluded from training.';
+  $('#train').disabled=state.training.busy;
+  $('#train').textContent=state.training.busy?'Training…':'Download and train';
   $('#modelInfo').innerHTML='<h2>Detection models</h2><p>'+esc(m.source)+'</p><h3>Random Forest · '+m.urls.toLocaleString()+' URLs</h3><p>Most influential features across the forest</p>'+m.importance.map(([feature,w])=>'<div class="row"><b>'+esc(feature)+'</b>'+Math.round(w*100)+'%</div><progress max="1" value="'+w+'"></progress>').join('')+'<h3>TF-IDF and logistic regression</h3><p>Trained on '+m.emails.toLocaleString()+' email examples.</p>';
   const max=Math.max(...Object.values(s.trend).map(x=>x[0]),1);
   $('#trends').innerHTML='<h2>Last seven days</h2><p>All scans and high or critical results by UTC date</p>'+Object.entries(s.trend).map(([d,[n,h]])=>'<div class="row"><b>'+d.slice(5)+'</b>'+n+' scans · '+h+' flagged</div><progress max="'+max+'" value="'+n+'"></progress>').join('');

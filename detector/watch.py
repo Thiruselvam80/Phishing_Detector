@@ -89,15 +89,16 @@ class Monitor:
             raise InterruptedError
         if self.store.seen(event):
             return
+        models = self.models
         if payload is None or len(payload) > LIMIT:
             report = incomplete_mail("Message exceeds 8 MiB. Inspect manually.")
         else:
             try:
-                report = scan_email(payload, self.models, gmail=source == "Gmail")
+                report = scan_email(payload, models, gmail=source == "Gmail")
             except Exception:
                 # One malformed message must not block the entire queue.
                 report = incomplete_mail("Message could not be analyzed. Inspect manually.")
-        report["model_source"] = self.models.info["source"]
+        report["model_source"] = models.info["source"]
         ident = self.store.add(report, source, event)
         if ident and (report["score"] >= 60 or report.get("incomplete")):
             print(f"[{now()}] {source} alert #{ident} | {report['risk']} | {report['score']}/100", flush=True)

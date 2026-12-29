@@ -1,5 +1,6 @@
 """Consistent training and inference features for links and messages."""
 import ipaddress
+import inspect
 import math
 import re
 from collections import Counter
@@ -125,7 +126,8 @@ def vectorizer():
 
 
 def logistic():
-    return LogisticRegression(C=4, max_iter=400, class_weight="balanced", random_state=43)
+    penalty = {"alpha": .25} if "alpha" in inspect.signature(LogisticRegression).parameters else {"C": 4}
+    return LogisticRegression(max_iter=400, class_weight="balanced", random_state=43, **penalty)
 
 
 def fit(urls, emails, source, evaluate=False, compare=False):

@@ -35,6 +35,22 @@ def create_app(directory=None, *, start=True, models=None):
     monitor = Monitor(store, models, account, directory)
     app.extensions.update(store=store, monitor=monitor, models=models, account=account)
     token = secrets.token_urlsafe(32)
+    train_lock = threading.Lock()
+    training = {"message": "", "busy": False}
+
+    def train():
+        nonlocal models
+        try:
+            from train import train_public
+            train_public(directory, lambda message: training.update(message=message))
+            trained = Models(directory)
+            models = monitor.models = app.extensions["models"] = trained
+            training.update(message="Training complete. New scans use the public-data models.")
+        except Exception as error:
+            training.update(message=f"Training failed ({type(error).__name__}). Check internet access, storage and memory. Existing models are still running.")
+        finally:
+            training.update(busy=False)
+            train_lock.release()
     if start:
         atexit.register(monitor.close)
 
@@ -79,7 +95,17 @@ def create_app(directory=None, *, start=True, models=None):
     @app.get("/api/overview")
     def overview():
         return jsonify(stats=store.stats(), recent=store.recent(count=8),
-                       monitor=monitor.status(), models=models.info)
+                       monitor=monitor.status(), models=models.info, training=training.copy())
+
+    @app.post("/api/ml/train")
+    def train_models():
+        if models.info["source"] == "Local labeled CSVs":
+            return jsonify(error="Use train.py to replace custom models."), 409
+        if not train_lock.acquire(blocking=False):
+            return jsonify(error="Training is already running."), 409
+        training.update(busy=True, message="Starting training")
+        threading.Thread(target=train, name="public-training", daemon=True).start()
+        return jsonify(training.copy()), 202
 
     @app.get("/api/ml/status")
     def model_status():
@@ -96,6 +122,7 @@ def create_app(directory=None, *, start=True, models=None):
 
     @app.post("/scan")
     def scan():
+        current = models
         data = request.get_json() if request.is_json else request.form
         if not hasattr(data, "get"):
             abort(400)
@@ -116,15 +143,15 @@ def create_app(directory=None, *, start=True, models=None):
         elif kind != "url":
             abort(400)
         if kind == "url" and source == "Manual":
-            report = scan_url(value, models, external)
+            report = scan_url(value, current, external)
         else:
             if not raw.strip():
                 return jsonify(error="This message is empty."), 400
             try:
-                report = scan_email(raw, models, external, pasted=source == "Manual")
+                report = scan_email(raw, current, external, pasted=source == "Manual")
             except (ValueError, UnicodeError, RecursionError, LookupError, TypeError, AttributeError):
                 return jsonify(error="Unable to parse this email. Try pasting the message text."), 422
-        report["model_source"] = models.info["source"]
+        report["model_source"] = current.info["source"]
         return jsonify(store.get(store.add(report, source)))
 
     @app.get("/api/report/<int:ident>")
