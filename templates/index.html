@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="mailwatch" content="{{token}}">
+<title>Mailwatch · Phishing detector</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5.5v6c0 5 4 8.5 8.5 10.5 4.5-2 8.5-5.5 8.5-10.5v-6Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 11l-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M13 2H5v20h14V8l-6-6v6h6M9 16l3-3 3 3m-3-3v6"/></symbol>
+<symbol id="scan" viewBox="0 0 24 24"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M2 12h20"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><path d="M10.4 4a1.8 1.8 0 0 1 3.2 0l8.2 15a1.5 1.5 0 0 1-1.4 2H3.6a1.5 1.5 0 0 1-1.4-2ZM12 10v4m0 3v.3"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M5 11a7 7 0 0 1 14 0c0 4 2 5 2 6H3c0-1 2-2 2-6M10 20q2 3 4 0M12 2v2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3.5-9 4 18 3-9H22"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</svg>
+{% macro icon(name) -%}<svg class="icon" aria-hidden="true"><use href="#{{name}}"/></svg>{%- endmacro %}
+<header><div class="wrap bar">
+<a href="#overview" class="brand"><span>{{icon('shield')}}</span>Mailwatch</a>
+<nav><a href="#overview">Overview</a><a href="#history">Scan history</a><a href="#models">Models</a></nav>
+<div class="tools"><button class="icon-btn" id="notify" title="Enable browser alerts" aria-label="Enable browser alerts">{{icon('bell')}}</button>
+<button class="plain" id="settings"><i id="statusDot"></i><span id="status">Checking</span></button></div>
+</div></header>
+<main class="wrap">
+<div class="heading"><div><h1 id="title">Threat overview</h1><p id="subtitle">Analyze suspicious messages and monitor incoming mail.</p></div>
+<button id="historyAction" class="primary" hidden>{{icon('scan')}}New scan</button>
+<span class="timestamp" id="fresh"></span></div>
+<section id="overview">
+<div class="metrics">
+{% for name, key, symbol in [('Total scans','total','scan'),('Emails scanned','email','mail'),('URLs scanned','url','link'),('Open alerts','alerts','alert')] %}
+<button class="metric panel" data-view="{{key}}"><span class="tile {{key}}">{{icon(symbol)}}</span><span>{{name}}<strong id="{{key}}">0</strong></span></button>
+{% endfor %}
+</div>
+<div class="grid">
+<section class="panel scanner">
+<div class="row"><h2>New scan</h2><button class="text" id="example">Try an example</button></div>
+<div class="switch" aria-label="Input type">
+<button data-kind="email">{{icon('mail')}}Email</button>
+<button data-kind="url">{{icon('link')}}URL</button>
+<button data-kind="file">{{icon('file')}}Upload .eml</button>
+</div>
+<form id="scanForm">
+<textarea aria-label="Email content" id="message" placeholder="Paste the email here, including headers if available…" maxlength="500000"></textarea>
+<input id="urlInput" type="text" placeholder="https://example.com" maxlength="4096" aria-label="URL to analyze" hidden>
+<label class="upload" id="upload" hidden>{{icon('file')}}<span id="filename">Drop a message here or choose a file</span><small>One .eml file up to 8 MiB</small><input id="fileInput" type="file" accept=".eml,message/rfc822"></label>
+<label class="check"><input type="checkbox" id="external">Check links with VirusTotal and PhishTank</label>
+<p class="hint" id="disclose" hidden>Shares up to three eligible URLs with configured providers. Paths may contain private data.</p>
+<div class="row"><small id="privacy">{{icon('shield')}}Local analysis</small><button class="primary" type="submit" id="submit">{{icon('scan')}}<span>Scan email</span></button></div>
+</form>
+</section>
+<aside class="panel watch">
+<div class="row"><h2>Inbox monitor</h2><span class="badge" id="badge">Starting</span></div>
+<div class="radar" aria-hidden="true">
+<svg viewBox="0 0 380 110" fill="none">
+<g stroke="currentColor" opacity=".28"><circle cx="190" cy="55" r="87"/><circle cx="190" cy="55" r="67"/><circle cx="190" cy="55" r="49"/><path d="M10 55h360M190 0v110M90-5l200 120M90 115 290-5" stroke-dasharray="3 4"/></g>
+<path d="M0 55h63l8-12 7 26 12-50 11 69 9-33h158l6-14 9 30 9-46 9 50 9-20h70" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+<circle cx="190" cy="55" r="37" fill="#184e54" stroke="#5edac7"/>
+<rect x="170" y="41" width="40" height="28" rx="5" fill="#aff5df"/><path d="m171 43 19 14 19-14" stroke="#184e54" stroke-width="2.5"/>
+<circle cx="208" cy="68" r="11" fill="#45ceb1" stroke="#184e54" stroke-width="3"/><path d="m204 68 3 3 5-6" stroke="#123e47" stroke-width="2.5" stroke-linecap="round"/>
+</svg></div>
+<h3 id="watchTitle">Checking sources</h3><p id="watchCopy"></p>
+<div class="row watchActions"><button class="light" id="connect">Connect mailbox</button><button class="text" id="pause">Pause</button></div>
+</aside>
+</div>
+</section>
+<section class="panel history" id="list">
+<div class="row"><h2 id="listTitle">Recent scans</h2><a href="#history" id="see">View all {{icon('arrow')}}</a>
+<select aria-label="Filter history" id="view" hidden><option value="all">All scans</option><option value="alerts">Open alerts</option><option value="auto">Automatic scans</option><option value="email">Emails</option><option value="url">URLs</option><option value="false">False positives</option></select></div>
+<div id="rows"></div><button class="plain" id="more" hidden>Load older scans</button>
+</section>
+<section id="models" hidden><div class="grid"><div class="panel pad" id="modelInfo"></div><div class="panel pad" id="trends"></div></div>
+<div class="panel pad" id="performance"></div></section>
+<footer>Mailwatch <span>·</span> Local phishing detector <span id="modelName"></span></footer>
+</main>
+<dialog id="dialog"><div class="row"><h2 id="dialogTitle">Scan details</h2><button id="closeDialog" class="icon-btn" aria-label="Close">{{icon('close')}}</button></div><div id="body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>

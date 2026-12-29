@@ -1,0 +1,13 @@
+**
+!app.py
+!train.py
+!requirements.txt
+!detector/
+!detector/*.py
+!templates/
+!templates/index.html
+!static/
+!static/*.css
+!static/*.js
+!training/
+!training/messages.tsv

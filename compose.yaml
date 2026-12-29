@@ -1,0 +1,17 @@
+services:
+  mailwatch:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - reports:/data
+    environment:
+      - IMAP_HOST
+      - IMAP_USER
+      - IMAP_PASSWORD
+      - MASK_SUBJECTS
+      - POLL_SECONDS
+      - VIRUSTOTAL_API_KEY
+      - PHISHTANK_API_KEY
+volumes:
+  reports:
